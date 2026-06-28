@@ -13,10 +13,7 @@ type Student = {
   registration: string;
 };
 
-type MarkEntry = {
-  studentId: string;
-  marks: number;
-};
+type MarkEntry = { studentId: string; marks: number };
 
 type MarkSheet = {
   id: string;
@@ -28,12 +25,7 @@ type MarkSheet = {
   updatedAt: string;
 };
 
-type PublishedSubjectResult = {
-  subject: string;
-  marks: number | null;
-  gradePoint: number;
-  grade: string;
-};
+type PublishedSubjectResult = { subject: string; marks: number | null; gradePoint: number; grade: string };
 
 type PublishedStudentResult = {
   studentId: string;
@@ -54,74 +46,66 @@ type PublishedResult = {
   students: PublishedStudentResult[];
 };
 
-type Filters = {
-  course: string;
-  session: string;
-  year: string;
-};
+type Filters = { course: string; session: string; year: string };
 
 const STORAGE_KEYS = {
-  students: "dept_result_students",
-  marks: "dept_result_marks",
-  published: "dept_result_published",
-  auth: "dept_result_admin_auth"
+  students: "zoology_students",
+  marks: "zoology_marks",
+  published: "zoology_published",
+  auth: "zoology_admin_auth"
 };
 
 const ADMIN_USER = "admin";
-const ADMIN_PASSWORD = "dept@123";
+const ADMIN_PASSWORD = "zoo@123";
 
 const COURSE_DATA: Record<string, Record<string, string[]>> = {
-  "BSc in CSE": {
-    "1st Year": ["Structured Programming", "Discrete Mathematics", "English Foundation", "Physics"],
-    "2nd Year": ["Data Structure", "Digital Logic", "OOP", "Statistics"],
-    "3rd Year": ["Algorithm", "Database Systems", "Computer Networks", "Operating Systems"],
-    "4th Year": ["Software Engineering", "Artificial Intelligence", "Web Engineering", "Project & Viva"]
+  "Honours (BSc)": {
+    "1st Year": ["Zoology-I", "Zoology-II", "Chemistry-I", "Chemistry-II", "English"],
+    "2nd Year": ["Zoology-III", "Zoology-IV", "Botany-I", "Botany-II", "English"],
+    "3rd Year": ["Zoology-V", "Zoology-VI", "Chemistry-III", "Chemistry-IV", "English"],
+    "4th Year": ["Zoology-VII", "Zoology-VIII", "Botany-III", "Botany-IV", "English"]
   },
-  "BBA": {
-    "1st Year": ["Principles of Management", "Business Mathematics", "Micro Economics", "Functional English"],
-    "2nd Year": ["Accounting", "Marketing", "Macro Economics", "Business Communication"],
-    "3rd Year": ["Finance", "Human Resource Management", "Production Management", "Business Law"],
-    "4th Year": ["Strategic Management", "Entrepreneurship", "International Business", "Internship"]
+  "Masters (MSc)": {
+    "1st Year": ["Zoology Paper-I", "Zoology Paper-II", "Zoology Paper-III", "Zoology Paper-IV", "Zoology Paper-V", "Zoology Paper-VI"]
   },
-  "BA (Honours) English": {
-    "1st Year": ["Poetry", "Drama", "Novel", "History of English Literature"],
-    "2nd Year": ["Linguistics", "American Literature", "Prose", "Classics in Translation"],
-    "3rd Year": ["Literary Criticism", "Research Methodology", "Modern Poetry", "Victorian Fiction"],
-    "4th Year": ["Postcolonial Studies", "Translation Studies", "World Literature", "Thesis"]
+  "Degree (Pass)": {
+    "1st Year": ["Zoology-I", "Chemistry-I", "English"],
+    "2nd Year": ["Zoology-II", "Chemistry-II", "English"],
+    "3rd Year": ["Zoology-III", "Chemistry-III", "English"]
   }
 };
 
-const SESSION_OPTIONS = ["2024-2025", "2025-2026", "2026-2027", "2027-2028"];
+const SESSION_OPTIONS = ["2024-2025", "2025-2026", "2026-2027"];
+
+const YEAR_OPTIONS: Record<string, string[]> = {
+  "Honours (BSc)": ["1st Year", "2nd Year", "3rd Year", "4th Year"],
+  "Masters (MSc)": ["1st Year"],
+  "Degree (Pass)": ["1st Year", "2nd Year", "3rd Year"]
+};
 
 const gradeFromMarks = (marks: number): { gradePoint: number; grade: string } => {
-  if (marks >= 80) return { gradePoint: 4, grade: "A+" };
+  if (marks >= 80) return { gradePoint: 4.0, grade: "A+" };
   if (marks >= 75) return { gradePoint: 3.75, grade: "A" };
   if (marks >= 70) return { gradePoint: 3.5, grade: "A-" };
   if (marks >= 65) return { gradePoint: 3.25, grade: "B+" };
-  if (marks >= 60) return { gradePoint: 3, grade: "B" };
+  if (marks >= 60) return { gradePoint: 3.0, grade: "B" };
   if (marks >= 55) return { gradePoint: 2.75, grade: "B-" };
   if (marks >= 50) return { gradePoint: 2.5, grade: "C+" };
   if (marks >= 45) return { gradePoint: 2.25, grade: "C" };
-  if (marks >= 40) return { gradePoint: 2, grade: "D" };
-  return { gradePoint: 0, grade: "F" };
+  if (marks >= 40) return { gradePoint: 2.0, grade: "D" };
+  return { gradePoint: 0.0, grade: "F" };
 };
-
-const initialFilters: Filters = { course: "", session: "", year: "" };
 
 const readStorage = <T,>(key: string, fallback: T): T => {
   const raw = localStorage.getItem(key);
   if (!raw) return fallback;
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
-  }
+  try { return JSON.parse(raw) as T; } catch { return fallback; }
 };
 
 const nextSerial = (list: string[]): string => {
-  const max = list.reduce((acc, value) => {
-    const numeric = Number(value);
-    return Number.isFinite(numeric) ? Math.max(acc, numeric) : acc;
+  const max = list.reduce((acc, v) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.max(acc, n) : acc;
   }, 0);
   return String(max + 1).padStart(3, "0");
 };
@@ -138,16 +122,10 @@ export default function App() {
   const [loginForm, setLoginForm] = useState({ username: "", password: "" });
   const [loginError, setLoginError] = useState("");
 
-  const [studentFilters, setStudentFilters] = useState<Filters>(initialFilters);
-  const [studentSearch, setStudentSearch] = useState<Filters>(initialFilters);
+  const [studentFilters, setStudentFilters] = useState<Filters>({ course: "", session: "", year: "" });
+  const [studentSearch, setStudentSearch] = useState<Filters>({ course: "", session: "", year: "" });
   const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
-  const [studentForm, setStudentForm] = useState({
-    course: "",
-    session: "",
-    year: "",
-    name: "",
-    fatherName: ""
-  });
+  const [studentForm, setStudentForm] = useState({ course: "", session: "", year: "", name: "", fatherName: "" });
   const [studentMessage, setStudentMessage] = useState("");
 
   const [marksForm, setMarksForm] = useState({ course: "", session: "", year: "", subject: "" });
@@ -160,74 +138,44 @@ export default function App() {
   const [searchedResult, setSearchedResult] = useState<{ cohort: PublishedResult; student: PublishedStudentResult } | null>(null);
   const [publicMessage, setPublicMessage] = useState("");
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.students, JSON.stringify(students));
-  }, [students]);
+  useEffect(() => { localStorage.setItem(STORAGE_KEYS.students, JSON.stringify(students)); }, [students]);
+  useEffect(() => { localStorage.setItem(STORAGE_KEYS.marks, JSON.stringify(marksheets)); }, [marksheets]);
+  useEffect(() => { localStorage.setItem(STORAGE_KEYS.published, JSON.stringify(published)); }, [published]);
+  useEffect(() => { localStorage.setItem(STORAGE_KEYS.auth, JSON.stringify(isLoggedIn)); }, [isLoggedIn]);
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.marks, JSON.stringify(marksheets));
-  }, [marksheets]);
+  const yearsForCourse = useMemo(() => YEAR_OPTIONS[studentForm.course] ?? [], [studentForm.course]);
+  const marksYears = useMemo(() => YEAR_OPTIONS[marksForm.course] ?? [], [marksForm.course]);
+  const marksSubjects = useMemo(() => marksForm.course && marksForm.year ? (COURSE_DATA[marksForm.course]?.[marksForm.year] ?? []) : [], [marksForm.course, marksForm.year]);
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.published, JSON.stringify(published));
-  }, [published]);
+  const cohortStudents = useMemo(() =>
+    students.filter(s => s.course === marksForm.course && s.session === marksForm.session && s.year === marksForm.year),
+    [marksForm.course, marksForm.session, marksForm.year, students]
+  );
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.auth, JSON.stringify(isLoggedIn));
-  }, [isLoggedIn]);
+  const filteredStudents = useMemo(() =>
+    students.filter(s =>
+      (!studentSearch.course || s.course === studentSearch.course) &&
+      (!studentSearch.session || s.session === studentSearch.session) &&
+      (!studentSearch.year || s.year === studentSearch.year)
+    ), [studentSearch, students]);
 
-  const yearsForCourse = useMemo(() => {
-    if (!studentForm.course) return [];
-    return Object.keys(COURSE_DATA[studentForm.course] ?? {});
-  }, [studentForm.course]);
+  const filteredSheets = useMemo(() =>
+    marksheets.filter(sh =>
+      (!marksSearch.course || sh.course === marksSearch.course) &&
+      (!marksSearch.session || sh.session === marksSearch.session) &&
+      (!marksSearch.year || sh.year === marksSearch.year) &&
+      (!marksSearch.subject || sh.subject === marksSearch.subject)
+    ), [marksSearch, marksheets]);
 
-  const marksYears = useMemo(() => {
-    if (!marksForm.course) return [];
-    return Object.keys(COURSE_DATA[marksForm.course] ?? {});
-  }, [marksForm.course]);
-
-  const marksSubjects = useMemo(() => {
-    if (!marksForm.course || !marksForm.year) return [];
-    return COURSE_DATA[marksForm.course]?.[marksForm.year] ?? [];
-  }, [marksForm.course, marksForm.year]);
-
-  const cohortStudents = useMemo(() => {
-    return students.filter(
-      (student) =>
-        student.course === marksForm.course && student.session === marksForm.session && student.year === marksForm.year
-    );
-  }, [marksForm.course, marksForm.session, marksForm.year, students]);
-
-  const filteredStudents = useMemo(() => {
-    return students.filter((student) => {
-      return (
-        (!studentSearch.course || student.course === studentSearch.course) &&
-        (!studentSearch.session || student.session === studentSearch.session) &&
-        (!studentSearch.year || student.year === studentSearch.year)
-      );
-    });
-  }, [studentSearch, students]);
-
-  const filteredSheets = useMemo(() => {
-    return marksheets.filter((sheet) => {
-      return (
-        (!marksSearch.course || sheet.course === marksSearch.course) &&
-        (!marksSearch.session || sheet.session === marksSearch.session) &&
-        (!marksSearch.year || sheet.year === marksSearch.year) &&
-        (!marksSearch.subject || sheet.subject === marksSearch.subject)
-      );
-    });
-  }, [marksSearch, marksheets]);
-
-  const handleAdminLogin = (event: FormEvent) => {
-    event.preventDefault();
+  const handleAdminLogin = (e: FormEvent) => {
+    e.preventDefault();
     if (loginForm.username === ADMIN_USER && loginForm.password === ADMIN_PASSWORD) {
       setIsLoggedIn(true);
       setActivePanel("admin");
       setLoginError("");
-      return;
+    } else {
+      setLoginError("Invalid username or password");
     }
-    setLoginError("Invalid username or password");
   };
 
   const resetStudentForm = () => {
@@ -235,241 +183,114 @@ export default function App() {
     setEditingStudentId(null);
   };
 
-  const handleStudentSave = (event: FormEvent) => {
-    event.preventDefault();
+  const handleStudentSave = (e: FormEvent) => {
+    e.preventDefault();
     if (!studentForm.course || !studentForm.session || !studentForm.year || !studentForm.name || !studentForm.fatherName) {
-      setStudentMessage("All student fields are required");
+      setStudentMessage("All fields are required");
       return;
     }
-
     if (editingStudentId) {
-      setStudents((prev) =>
-        prev.map((item) =>
-          item.id === editingStudentId
-            ? {
-                ...item,
-                course: studentForm.course,
-                session: studentForm.session,
-                year: studentForm.year,
-                name: studentForm.name,
-                fatherName: studentForm.fatherName
-              }
-            : item
-        )
-      );
-      setStudentMessage("Student updated successfully");
+      setStudents(prev => prev.map(item =>
+        item.id === editingStudentId ? { ...item, ...studentForm } : item
+      ));
+      setStudentMessage("Student updated successfully ✓");
       resetStudentForm();
       return;
     }
-
-    const inSameCohort = students.filter(
-      (item) => item.course === studentForm.course && item.session === studentForm.session && item.year === studentForm.year
-    );
-    const roll = nextSerial(inSameCohort.map((item) => item.roll));
-    const registration = `${studentForm.session.replace("-", "")}${studentForm.year.charAt(0)}${roll}`;
-
-    const newStudent: Student = {
-      id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-      course: studentForm.course,
-      session: studentForm.session,
-      year: studentForm.year,
-      name: studentForm.name,
-      fatherName: studentForm.fatherName,
-      roll,
-      registration
-    };
-    setStudents((prev) => [...prev, newStudent]);
-    setStudentMessage("Student saved. Roll and Registration generated automatically.");
+    const inCohort = students.filter(s => s.course === studentForm.course && s.session === studentForm.session && s.year === studentForm.year);
+    const roll = nextSerial(inCohort.map(s => s.roll));
+    const reg = `${studentForm.session.replace("-", "")}${studentForm.year[0]}${roll}`;
+    setStudents(prev => [...prev, { id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`, ...studentForm, roll, registration: reg }]);
+    setStudentMessage("Student saved! Roll & Registration auto-generated ✓");
     resetStudentForm();
   };
 
-  const handleStudentEdit = (student: Student) => {
-    setEditingStudentId(student.id);
-    setStudentForm({
-      course: student.course,
-      session: student.session,
-      year: student.year,
-      name: student.name,
-      fatherName: student.fatherName
-    });
+  const handleStudentEdit = (s: Student) => {
+    setEditingStudentId(s.id);
+    setStudentForm({ course: s.course, session: s.session, year: s.year, name: s.name, fatherName: s.fatherName });
     setAdminTab("studentEntry");
-    setStudentMessage("Editing selected student");
+    setStudentMessage("Editing student...");
   };
 
-  const handleStudentDelete = (studentId: string) => {
-    setStudents((prev) => prev.filter((item) => item.id !== studentId));
-    setMarksheets((prev) =>
-      prev
-        .map((sheet) => ({ ...sheet, entries: sheet.entries.filter((entry) => entry.studentId !== studentId) }))
-        .filter((sheet) => sheet.entries.length > 0)
-    );
-    setPublished((prev) =>
-      prev
-        .map((result) => ({ ...result, students: result.students.filter((student) => student.studentId !== studentId) }))
-        .filter((result) => result.students.length > 0)
-    );
+  const handleStudentDelete = (id: string) => {
+    if (!confirm("Delete this student?")) return;
+    setStudents(prev => prev.filter(s => s.id !== id));
+    setMarksheets(prev => prev.map(sh => ({ ...sh, entries: sh.entries.filter(e => e.studentId !== id) })).filter(sh => sh.entries.length > 0));
+    setPublished(prev => prev.map(p => ({ ...p, students: p.students.filter(s => s.studentId !== id) })).filter(p => p.students.length > 0));
   };
 
   const hydrateMarksForEdit = (sheet: MarkSheet) => {
-    const nextInputs: Record<string, string> = {};
-    sheet.entries.forEach((entry) => {
-      nextInputs[entry.studentId] = String(entry.marks);
-    });
-    setMarkInputs(nextInputs);
+    const next: Record<string, string> = {};
+    sheet.entries.forEach(e => { next[e.studentId] = String(e.marks); });
+    setMarkInputs(next);
   };
 
   useEffect(() => {
-    if (!marksForm.course || !marksForm.session || !marksForm.year || !marksForm.subject) {
-      return;
-    }
-    if (editingSheetId) return;
-    const existing = marksheets.find(
-      (sheet) =>
-        sheet.course === marksForm.course &&
-        sheet.session === marksForm.session &&
-        sheet.year === marksForm.year &&
-        sheet.subject === marksForm.subject
+    if (!marksForm.course || !marksForm.session || !marksForm.year || !marksForm.subject || editingSheetId) return;
+    const existing = marksheets.find(sh =>
+      sh.course === marksForm.course && sh.session === marksForm.session && sh.year === marksForm.year && sh.subject === marksForm.subject
     );
-    if (existing) {
-      hydrateMarksForEdit(existing);
-      return;
-    }
-    setMarkInputs({});
-  }, [editingSheetId, marksForm, marksheets]);
+    if (existing) { hydrateMarksForEdit(existing); } else { setMarkInputs({}); }
+  }, [editingSheetId, marksForm.course, marksForm.session, marksForm.year, marksForm.subject]);
 
-  const handleSaveMarks = (event: FormEvent) => {
-    event.preventDefault();
+  const handleSaveMarks = (e: FormEvent) => {
+    e.preventDefault();
     if (!marksForm.course || !marksForm.session || !marksForm.year || !marksForm.subject) {
-      setMarksMessage("Complete course, session, year and subject first");
+      setMarksMessage("Complete all selections first");
       return;
     }
-
     const entries: MarkEntry[] = cohortStudents
-      .map((student) => ({ studentId: student.id, marks: Number(markInputs[student.id] ?? "") }))
-      .filter((entry) => Number.isFinite(entry.marks) && entry.marks >= 0 && entry.marks <= 100);
-
-    if (entries.length === 0) {
-      setMarksMessage("No valid marks entered (0-100)");
-      return;
-    }
-
-    const payload: MarkSheet = {
-      id: editingSheetId ?? `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-      course: marksForm.course,
-      session: marksForm.session,
-      year: marksForm.year,
-      subject: marksForm.subject,
-      entries,
-      updatedAt: new Date().toISOString()
-    };
-
-    setMarksheets((prev) => {
-      const duplicateIndex = prev.findIndex(
-        (sheet) =>
-          sheet.id === payload.id ||
-          (sheet.course === payload.course &&
-            sheet.session === payload.session &&
-            sheet.year === payload.year &&
-            sheet.subject === payload.subject)
-      );
-      if (duplicateIndex >= 0) {
-        const next = [...prev];
-        next[duplicateIndex] = payload;
-        return next;
-      }
+      .map(s => ({ studentId: s.id, marks: Number(markInputs[s.id] ?? "") }))
+      .filter(e => Number.isFinite(e.marks) && e.marks >= 0 && e.marks <= 100);
+    if (entries.length === 0) { setMarksMessage("No valid marks entered"); return; }
+    const payload: MarkSheet = { id: editingSheetId ?? `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`, ...marksForm, entries, updatedAt: new Date().toISOString() };
+    setMarksheets(prev => {
+      const idx = prev.findIndex(sh => sh.id === payload.id || (sh.course === payload.course && sh.session === payload.session && sh.year === payload.year && sh.subject === payload.subject));
+      if (idx >= 0) { const n = [...prev]; n[idx] = payload; return n; }
       return [...prev, payload];
     });
     setEditingSheetId(null);
-    setMarksMessage("Marks saved in Saved Result Portal");
+    setMarksMessage("Marks saved in Saved Result Portal ✓");
   };
 
-  const handleSheetEdit = (sheet: MarkSheet) => {
-    setMarksForm({ course: sheet.course, session: sheet.session, year: sheet.year, subject: sheet.subject });
-    setEditingSheetId(sheet.id);
-    hydrateMarksForEdit(sheet);
+  const handleSheetEdit = (sh: MarkSheet) => {
+    setMarksForm({ course: sh.course, session: sh.session, year: sh.year, subject: sh.subject });
+    setEditingSheetId(sh.id);
+    hydrateMarksForEdit(sh);
     setAdminTab("marksEntry");
-    setMarksMessage("Editing selected marks sheet");
+    setMarksMessage("Editing marks sheet...");
   };
 
-  const handleSheetDelete = (sheetId: string) => {
-    setMarksheets((prev) => prev.filter((sheet) => sheet.id !== sheetId));
+  const handleSheetDelete = (id: string) => {
+    if (!confirm("Delete this marks sheet?")) return;
+    setMarksheets(prev => prev.filter(sh => sh.id !== id));
   };
 
   const publishCohortResults = (course: string, session: string, year: string) => {
-    const cohort = students.filter(
-      (student) => student.course === course && student.session === session && student.year === year
-    );
-    const cohortSheets = marksheets.filter(
-      (sheet) => sheet.course === course && sheet.session === session && sheet.year === year
-    );
-
-    if (cohort.length === 0 || cohortSheets.length === 0) {
-      setMarksMessage("No students or marks available for publishing");
-      return;
-    }
-
-    const compiled: PublishedStudentResult[] = cohort.map((student) => {
-      const subjectResults = cohortSheets.map((sheet) => {
-        const mark = sheet.entries.find((entry) => entry.studentId === student.id)?.marks;
-        if (typeof mark !== "number") {
-          return { subject: sheet.subject, marks: null, gradePoint: 0, grade: "N/A" };
-        }
-        const gradeData = gradeFromMarks(mark);
-        return { subject: sheet.subject, marks: mark, gradePoint: gradeData.gradePoint, grade: gradeData.grade };
+    const cohort = students.filter(s => s.course === course && s.session === session && s.year === year);
+    const sheets = marksheets.filter(sh => sh.course === course && sh.session === session && sh.year === year);
+    if (cohort.length === 0 || sheets.length === 0) { setMarksMessage("No students or marks available"); return; }
+    const compiled: PublishedStudentResult[] = cohort.map(student => {
+      const subjectResults = sheets.map(sh => {
+        const mark = sh.entries.find(e => e.studentId === student.id)?.marks;
+        if (typeof mark !== "number") return { subject: sh.subject, marks: null, gradePoint: 0, grade: "N/A" };
+        const gd = gradeFromMarks(mark);
+        return { subject: sh.subject, marks: mark, gradePoint: gd.gradePoint, grade: gd.grade };
       });
-      const totalPoints = subjectResults.reduce((sum, result) => sum + result.gradePoint, 0);
-      const cgpa = Number((totalPoints / Math.max(subjectResults.length, 1)).toFixed(2));
-      return {
-        studentId: student.id,
-        name: student.name,
-        fatherName: student.fatherName,
-        roll: student.roll,
-        registration: student.registration,
-        cgpa,
-        subjectResults
-      };
+      const total = subjectResults.reduce((s, r) => s + r.gradePoint, 0);
+      return { studentId: student.id, name: student.name, fatherName: student.fatherName, roll: student.roll, registration: student.registration, cgpa: Number((total / Math.max(subjectResults.length, 1)).toFixed(2)), subjectResults };
     });
-
-    const payload: PublishedResult = {
-      id: `${course}_${session}_${year}`,
-      course,
-      session,
-      year,
-      publishedAt: new Date().toISOString(),
-      students: compiled
-    };
-
-    setPublished((prev) => {
-      const idx = prev.findIndex((item) => item.id === payload.id);
-      if (idx >= 0) {
-        const next = [...prev];
-        next[idx] = payload;
-        return next;
-      }
-      return [...prev, payload];
-    });
-    setMarksMessage("Result published online successfully");
+    const payload: PublishedResult = { id: `${course}_${session}_${year}`, course, session, year, publishedAt: new Date().toISOString(), students: compiled };
+    setPublished(prev => { const idx = prev.findIndex(p => p.id === payload.id); if (idx >= 0) { const n = [...prev]; n[idx] = payload; return n; } return [...prev, payload]; });
+    setMarksMessage("Result published online ✓");
   };
 
-  const handlePublicSearch = (event: FormEvent) => {
-    event.preventDefault();
-    const cohort = published.find(
-      (item) =>
-        item.course === resultQuery.course && item.session === resultQuery.session && item.year === resultQuery.year
-    );
-    if (!cohort) {
-      setSearchedResult(null);
-      setPublicMessage("No published result found for selected cohort");
-      return;
-    }
-    const student = cohort.students.find(
-      (item) => item.roll === resultQuery.roll.trim() && item.registration === resultQuery.registration.trim()
-    );
-    if (!student) {
-      setSearchedResult(null);
-      setPublicMessage("Roll or Registration number did not match");
-      return;
-    }
+  const handlePublicSearch = (e: FormEvent) => {
+    e.preventDefault();
+    const cohort = published.find(p => p.course === resultQuery.course && p.session === resultQuery.session && p.year === resultQuery.year);
+    if (!cohort) { setSearchedResult(null); setPublicMessage("No published result for this selection"); return; }
+    const student = cohort.students.find(s => s.roll === resultQuery.roll.trim() && s.registration === resultQuery.registration.trim());
+    if (!student) { setSearchedResult(null); setPublicMessage("Roll or Registration did not match"); return; }
     setSearchedResult({ cohort, student });
     setPublicMessage("");
   };
@@ -477,662 +298,410 @@ export default function App() {
   const downloadResultPdf = (data: { cohort: PublishedResult; student: PublishedStudentResult }) => {
     const doc = new jsPDF();
     doc.setFontSize(16);
-    doc.text("Department Result Sheet", 14, 18);
-    doc.setFontSize(11);
-    doc.text(`Course: ${data.cohort.course}`, 14, 28);
-    doc.text(`Session: ${data.cohort.session}`, 14, 34);
-    doc.text(`Year: ${data.cohort.year}`, 14, 40);
-    doc.text(`Student: ${data.student.name}`, 14, 46);
-    doc.text(`Father: ${data.student.fatherName}`, 14, 52);
-    doc.text(`Roll: ${data.student.roll} | Registration: ${data.student.registration}`, 14, 58);
+    doc.text("Satkhira Govt. College", 105, 18, { align: "center" });
+    doc.setFontSize(13);
+    doc.text("Department of Zoology", 105, 26, { align: "center" });
+    doc.setFontSize(10);
+    doc.text(`Course: ${data.cohort.course} | Session: ${data.cohort.session} | Year: ${data.cohort.year}`, 14, 36);
+    doc.text(`Student: ${data.student.name}`, 14, 43);
+    doc.text(`Father: ${data.student.fatherName}`, 14, 49);
+    doc.text(`Roll: ${data.student.roll}  |  Registration: ${data.student.registration}`, 14, 55);
     autoTable(doc, {
-      startY: 66,
-      head: [["Subject", "Marks", "Grade", "Grade Point"]],
-      body: data.student.subjectResults.map((item) => [
-        item.subject,
-        item.marks === null ? "N/A" : String(item.marks),
-        item.grade,
-        item.gradePoint.toFixed(2)
-      ])
+      startY: 62, head: [["Subject", "Marks", "Grade", "Grade Point"]],
+      body: data.student.subjectResults.map(r => [r.subject, r.marks === null ? "N/A" : String(r.marks), r.grade, r.gradePoint.toFixed(2)])
     });
-    const finalY = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 66;
-    doc.text(`CGPA: ${data.student.cgpa.toFixed(2)}`, 14, finalY + 12);
-    doc.save(`result_${data.student.roll}.pdf`);
+    const fy = (doc as any).lastAutoTable?.finalY ?? 62;
+    doc.setFontSize(13);
+    doc.text(`CGPA: ${data.student.cgpa.toFixed(2)}`, 14, fy + 10);
+    doc.save(`Result_${data.student.roll}.pdf`);
   };
 
-  const adminHeader = (
-    <div className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-        <div>
-          <p className="text-sm font-semibold text-indigo-600">Department Result Admin</p>
-          <h2 className="text-xl font-semibold text-slate-900">Control Panel</h2>
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-400 hover:bg-slate-50"
-            onClick={() => {
-              setActivePanel("public");
-              setAdminTab("dashboard");
-            }}
-          >
-            Public Site
-          </button>
-          <button
-            className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-black"
-            onClick={() => {
-              setIsLoggedIn(false);
-              setActivePanel("login");
-            }}
-          >
-            Logout
-          </button>
-        </div>
-      </div>
-    </div>
-  );
+  const selectCls = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition-all focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100";
+  const inputCls = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition-all focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100";
+  const btnPrimary = "rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-emerald-700 hover:shadow active:scale-[0.98]";
+  const btnSecondary = "rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-all hover:bg-slate-50";
+  const cardCls = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6";
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <style>{`
-        @keyframes riseIn {
-          from { opacity: 0; transform: translateY(20px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-      `}</style>
+    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 text-slate-900">
 
+      {/* ========== PUBLIC PANEL ========== */}
       {activePanel === "public" && (
         <>
-          <header className="relative isolate overflow-hidden">
-            <img
-              src="https://images.unsplash.com/photo-1519452575417-564c1401ecc0?auto=format&fit=crop&w=1800&q=80"
-              alt="Campus"
-              className="absolute inset-0 h-full w-full object-cover"
-            />
-            <div className="absolute inset-0 bg-slate-950/65" />
-            <div className="relative mx-auto flex min-h-[88vh] max-w-7xl flex-col justify-center px-4 py-20 sm:px-6 lg:px-8">
-              <div style={{ animation: "riseIn 0.9s ease-out" }} className="max-w-3xl space-y-5">
-                <p className="text-base font-semibold tracking-wide text-indigo-300">Department Examination Portal</p>
-                <h1 className="text-4xl font-bold leading-tight text-white sm:text-5xl lg:text-6xl">
-                  Department of Academic Results
-                </h1>
-                <p className="max-w-2xl text-base text-slate-200 sm:text-lg">
-                  Professional result publishing system inspired by National University style. Search by course, session,
-                  year, roll and registration to view subject-wise marks, grade and CGPA.
-                </p>
-                <div className="flex flex-wrap gap-3">
-                  <button
-                    onClick={() => setActivePanel(isLoggedIn ? "admin" : "login")}
-                    className="rounded-md bg-indigo-500 px-5 py-3 text-sm font-semibold text-white transition duration-300 hover:-translate-y-0.5 hover:bg-indigo-400"
-                  >
-                    Admin Panel
-                  </button>
-                  <a
-                    href="#result-search"
-                    className="rounded-md border border-white/60 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
-                  >
-                    Result Search
-                  </a>
-                </div>
+          {/* Hero */}
+          <header className="relative overflow-hidden bg-gradient-to-br from-emerald-900 via-emerald-800 to-green-900">
+            <div className="absolute inset-0 opacity-10">
+              <div className="absolute -top-24 -left-24 h-96 w-96 rounded-full bg-emerald-400 blur-3xl"></div>
+              <div className="absolute -bottom-24 -right-24 h-96 w-96 rounded-full bg-teal-400 blur-3xl"></div>
+            </div>
+            <div className="relative mx-auto flex min-h-[70vh] max-w-7xl flex-col items-center justify-center px-4 py-16 text-center sm:px-6 lg:px-8">
+              <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 backdrop-blur">
+                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span className="text-xs font-medium tracking-wide text-emerald-200 uppercase">National University Bangladesh</span>
+              </div>
+              <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl animate-fade-in-up">
+                Satkhira Govt. College
+              </h1>
+              <p className="mt-2 text-lg font-medium text-emerald-200 animate-fade-in-up" style={{ animationDelay: "0.1s" }}>
+                Department of Zoology
+              </p>
+              <p className="mt-1 text-sm text-emerald-300/80 animate-fade-in-up" style={{ animationDelay: "0.2s" }}>
+                Online Result Publishing System
+              </p>
+              <div className="mt-8 flex flex-wrap justify-center gap-3 animate-fade-in-up" style={{ animationDelay: "0.3s" }}>
+                <button onClick={() => setActivePanel(isLoggedIn ? "admin" : "login")} className="rounded-xl bg-white px-6 py-3 text-sm font-semibold text-emerald-800 shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-xl active:scale-[0.98]">
+                  🔐 Admin Panel
+                </button>
+                <a href="#search" className="rounded-xl border-2 border-white/40 px-6 py-3 text-sm font-semibold text-white backdrop-blur transition-all hover:bg-white/10">
+                  📋 Search Result
+                </a>
               </div>
             </div>
           </header>
 
-          <main id="result-search" className="mx-auto max-w-7xl space-y-8 px-4 py-14 sm:px-6 lg:px-8">
-            <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-              <h2 className="text-2xl font-semibold text-slate-900">Main Result Search</h2>
-              <p className="mt-1 text-sm text-slate-600">Fill all fields exactly as your admit information.</p>
-              <form onSubmit={handlePublicSearch} className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <select
-                  required
-                  value={resultQuery.course}
-                  onChange={(event) => setResultQuery((prev) => ({ ...prev, course: event.target.value }))}
-                  className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none ring-indigo-200 transition focus:ring"
-                >
-                  <option value="">Select Course</option>
-                  {Object.keys(COURSE_DATA).map((course) => (
-                    <option key={course} value={course}>
-                      {course}
-                    </option>
-                  ))}
+          {/* Search */}
+          <main id="search" className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
+            <section className={cardCls}>
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-lg"></div>
+                <div>
+                  <h2 className="text-xl font-bold text-slate-900">Main Result Search</h2>
+                  <p className="text-xs text-slate-500">Select your details and find your result</p>
+                </div>
+              </div>
+              <form onSubmit={handlePublicSearch} className="mt-5 space-y-3">
+                <select required value={resultQuery.course} onChange={e => setResultQuery(p => ({ ...p, course: e.target.value }))} className={selectCls}>
+                  <option value="">— Select Course —</option>
+                  {Object.keys(COURSE_DATA).map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
-                <input
-                  list="sessions"
-                  required
-                  value={resultQuery.session}
-                  onChange={(event) => setResultQuery((prev) => ({ ...prev, session: event.target.value }))}
-                  placeholder="Session (e.g. 2024-2025)"
-                  className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none ring-indigo-200 transition focus:ring"
-                />
-                <select
-                  required
-                  value={resultQuery.year}
-                  onChange={(event) => setResultQuery((prev) => ({ ...prev, year: event.target.value }))}
-                  className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none ring-indigo-200 transition focus:ring"
-                >
-                  <option value="">Select Year</option>
-                  {(resultQuery.course ? Object.keys(COURSE_DATA[resultQuery.course]) : []).map((year) => (
-                    <option key={year} value={year}>
-                      {year}
-                    </option>
-                  ))}
+                <select required value={resultQuery.session} onChange={e => setResultQuery(p => ({ ...p, session: e.target.value }))} className={selectCls}>
+                  <option value="">— Select Session —</option>
+                  {SESSION_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
-                <input
-                  required
-                  value={resultQuery.roll}
-                  onChange={(event) => setResultQuery((prev) => ({ ...prev, roll: event.target.value }))}
-                  placeholder="Roll Number"
-                  className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none ring-indigo-200 transition focus:ring"
-                />
-                <input
-                  required
-                  value={resultQuery.registration}
-                  onChange={(event) => setResultQuery((prev) => ({ ...prev, registration: event.target.value }))}
-                  placeholder="Registration Number"
-                  className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none ring-indigo-200 transition focus:ring"
-                />
-                <button
-                  type="submit"
-                  className="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-black"
-                >
-                  Search Result
-                </button>
+                <select required value={resultQuery.year} onChange={e => setResultQuery(p => ({ ...p, year: e.target.value }))} className={selectCls}>
+                  <option value="">— Select Year —</option>
+                  {(resultQuery.course ? (YEAR_OPTIONS[resultQuery.course] ?? []) : []).map(y => <option key={y} value={y}>{y}</option>)}
+                </select>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <input required value={resultQuery.roll} onChange={e => setResultQuery(p => ({ ...p, roll: e.target.value }))} placeholder="Roll Number" className={inputCls} />
+                  <input required value={resultQuery.registration} onChange={e => setResultQuery(p => ({ ...p, registration: e.target.value }))} placeholder="Registration No." className={inputCls} />
+                </div>
+                <button type="submit" className={`${btnPrimary} w-full text-base py-3`}>🔎 Search Result</button>
               </form>
-              <datalist id="sessions">
-                {SESSION_OPTIONS.map((session) => (
-                  <option key={session} value={session} />
-                ))}
-              </datalist>
-              {publicMessage && <p className="mt-4 text-sm font-medium text-rose-600">{publicMessage}</p>}
+              {publicMessage && <p className="mt-3 text-center text-sm font-medium text-rose-500 animate-fade-in">{publicMessage}</p>}
             </section>
 
             {searchedResult && (
-              <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+              <section className={`${cardCls} mt-5 animate-fade-in-up`}>
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <h3 className="text-xl font-semibold text-slate-900">Published Result</h3>
-                    <p className="text-sm text-slate-600">
-                      {searchedResult.student.name} | Roll: {searchedResult.student.roll} | Reg: {searchedResult.student.registration}
-                    </p>
+                    <h3 className="text-lg font-bold text-slate-900">📄 Published Result</h3>
+                    <p className="text-sm text-slate-600">{searchedResult.student.name} | Roll: {searchedResult.student.roll}</p>
                   </div>
-                  <button
-                    onClick={() => downloadResultPdf(searchedResult)}
-                    className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500"
-                  >
-                    Download Premium PDF
+                  <button onClick={() => downloadResultPdf(searchedResult)} className="rounded-lg bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-2 text-xs font-semibold text-white shadow transition-all hover:shadow-lg active:scale-[0.98]">
+                    📥 Download PDF
                   </button>
                 </div>
-                <div className="mt-5 overflow-x-auto">
+                <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
                   <table className="min-w-full text-left text-sm">
                     <thead>
-                      <tr className="border-b border-slate-200 text-slate-600">
-                        <th className="py-2">Subject</th>
-                        <th className="py-2">Marks</th>
-                        <th className="py-2">Grade</th>
-                        <th className="py-2">Grade Point</th>
+                      <tr className="bg-slate-50 text-slate-600">
+                        <th className="px-4 py-3 font-semibold">Subject</th>
+                        <th className="px-4 py-3 font-semibold text-center">Marks</th>
+                        <th className="px-4 py-3 font-semibold text-center">Grade</th>
+                        <th className="px-4 py-3 font-semibold text-center">GP</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {searchedResult.student.subjectResults.map((item) => (
-                        <tr key={item.subject} className="border-b border-slate-100 transition hover:bg-slate-50">
-                          <td className="py-2">{item.subject}</td>
-                          <td className="py-2">{item.marks === null ? "N/A" : item.marks}</td>
-                          <td className="py-2">{item.grade}</td>
-                          <td className="py-2">{item.gradePoint.toFixed(2)}</td>
+                      {searchedResult.student.subjectResults.map((r, i) => (
+                        <tr key={r.subject} className={`border-t border-slate-100 ${i % 2 === 0 ? "bg-white" : "bg-slate-50/50"} transition-colors`}>
+                          <td className="px-4 py-2.5 font-medium text-slate-800">{r.subject}</td>
+                          <td className="px-4 py-2.5 text-center">{r.marks === null ? "—" : r.marks}</td>
+                          <td className={`px-4 py-2.5 text-center font-semibold ${r.grade === "F" ? "text-rose-500" : r.grade.startsWith("A") ? "text-emerald-600" : "text-slate-700"}`}>{r.grade}</td>
+                          <td className="px-4 py-2.5 text-center text-slate-600">{r.gradePoint.toFixed(2)}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-                <p className="mt-4 text-lg font-semibold text-slate-900">CGPA: {searchedResult.student.cgpa.toFixed(2)}</p>
+                <div className="mt-4 flex items-center justify-between rounded-xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 px-5 py-3">
+                  <span className="text-sm font-medium text-emerald-800">Cumulative Grade Point Average</span>
+                  <span className="text-2xl font-bold text-emerald-700">{searchedResult.student.cgpa.toFixed(2)}</span>
+                </div>
               </section>
             )}
           </main>
         </>
       )}
 
+      {/* ========== LOGIN PANEL ========== */}
       {activePanel === "login" && (
-        <div className="grid min-h-screen place-items-center bg-slate-100 px-4 py-10">
-          <form
-            onSubmit={handleAdminLogin}
-            className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
-          >
-            <h2 className="text-2xl font-semibold text-slate-900">Admin Login</h2>
-            <p className="mt-1 text-sm text-slate-600">Enter authorized username and password.</p>
-            <div className="mt-5 space-y-4">
-              <input
-                required
-                value={loginForm.username}
-                onChange={(event) => setLoginForm((prev) => ({ ...prev, username: event.target.value }))}
-                placeholder="Username"
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none ring-indigo-200 focus:ring"
-              />
-              <input
-                required
-                type="password"
-                value={loginForm.password}
-                onChange={(event) => setLoginForm((prev) => ({ ...prev, password: event.target.value }))}
-                placeholder="Password"
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none ring-indigo-200 focus:ring"
-              />
+        <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-emerald-900 via-emerald-800 to-green-900 px-4">
+          <form onSubmit={handleAdminLogin} className="w-full max-w-sm rounded-2xl border border-white/10 bg-white/10 p-6 shadow-2xl backdrop-blur-xl animate-fade-in-up sm:p-8">
+            <div className="text-center">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/20 text-2xl"></div>
+              <h2 className="mt-4 text-xl font-bold text-white">Admin Login</h2>
+              <p className="mt-1 text-sm text-emerald-200/70">Authorized personnel only</p>
             </div>
-            {loginError && <p className="mt-3 text-sm text-rose-600">{loginError}</p>}
-            <div className="mt-6 flex gap-3">
-              <button type="submit" className="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-black">
-                Login
-              </button>
-              <button
-                type="button"
-                className="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                onClick={() => setActivePanel("public")}
-              >
-                Back
-              </button>
+            <div className="mt-5 space-y-3">
+              <input required value={loginForm.username} onChange={e => setLoginForm(p => ({ ...p, username: e.target.value }))} placeholder="Username" className="w-full rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm text-white placeholder-emerald-200/40 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20" />
+              <input required type="password" value={loginForm.password} onChange={e => setLoginForm(p => ({ ...p, password: e.target.value }))} placeholder="Password" className="w-full rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm text-white placeholder-emerald-200/40 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20" />
             </div>
-            <p className="mt-5 text-xs text-slate-500">Demo credential: admin / dept@123</p>
+            {loginError && <p className="mt-3 text-center text-sm text-rose-300 animate-fade-in">{loginError}</p>}
+            <div className="mt-5 flex gap-3">
+              <button type="submit" className="flex-1 rounded-xl bg-emerald-500 py-2.5 text-sm font-semibold text-white transition-all hover:bg-emerald-600 active:scale-[0.98]">Login →</button>
+              <button type="button" onClick={() => setActivePanel("public")} className="rounded-xl border border-white/20 px-4 py-2.5 text-sm font-medium text-emerald-200 transition-all hover:bg-white/10">Back</button>
+            </div>
+            <p className="mt-5 text-center text-xs text-emerald-300/50">Demo: admin / zoo@123</p>
           </form>
         </div>
       )}
 
+      {/* ========== ADMIN PANEL ========== */}
       {activePanel === "admin" && isLoggedIn && (
         <>
-          {adminHeader}
-          <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[240px_1fr] lg:px-8">
-            <aside className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+          {/* Admin Header */}
+          <div className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 shadow-sm backdrop-blur">
+            <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-emerald-600">Admin Panel</p>
+                <h2 className="text-base font-bold text-slate-900">Satkhira Govt. College — Zoology</h2>
+              </div>
+              <div className="flex gap-2">
+                <button onClick={() => setActivePanel("public")} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50">🌐 Public Site</button>
+                <button onClick={() => { setIsLoggedIn(false); setActivePanel("login"); }} className="rounded-lg bg-rose-500 px-3 py-2 text-xs font-semibold text-white transition hover:bg-rose-600">Logout</button>
+              </div>
+            </div>
+          </div>
+
+          <div className="mx-auto grid max-w-7xl grid-cols-1 gap-5 px-4 py-5 sm:px-6 lg:grid-cols-[220px_1fr]">
+            {/* Sidebar */}
+            <nav className="rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
               {[
-                ["dashboard", "Dashboard"],
-                ["studentEntry", "Student Data Entry"],
-                ["savedStudents", "Saved Students"],
-                ["marksEntry", "Marks Entry"],
-                ["savedResults", "Saved Result Portal"]
-              ].map(([key, label]) => (
-                <button
-                  key={key}
-                  onClick={() => setAdminTab(key as typeof adminTab)}
-                  className={`mb-2 w-full rounded-md px-3 py-2 text-left text-sm font-medium transition ${
-                    adminTab === key ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-100"
-                  }`}
-                >
-                  {label}
+                ["dashboard", "📊 Dashboard"],
+                ["studentEntry", "👨‍🎓 Student Entry"],
+                ["savedStudents", "📂 Saved Students"],
+                ["marksEntry", " Marks Entry"],
+                ["savedResults", " Saved Results"]
+              ].map(([k, l]) => (
+                <button key={k} onClick={() => setAdminTab(k as any)}
+                  className={`mb-1 w-full rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-all ${adminTab === k ? "bg-emerald-600 text-white shadow" : "text-slate-700 hover:bg-slate-50"}`}>
+                  {l}
                 </button>
               ))}
-            </aside>
+            </nav>
 
-            <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            {/* Content */}
+            <div className={cardCls}>
+              {/* Dashboard */}
               {adminTab === "dashboard" && (
-                <div className="space-y-3">
-                  <h3 className="text-2xl font-semibold text-slate-900">Admin Dashboard</h3>
-                  <p className="text-sm text-slate-600">Manage student data, marks, and publish results to live portal.</p>
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-lg">📊</div>
+                    <div><h3 className="text-xl font-bold text-slate-900">Dashboard</h3><p className="text-xs text-slate-500">Overview of your department data</p></div>
+                  </div>
                   <div className="grid gap-3 sm:grid-cols-3">
-                    <div className="rounded-md border border-slate-200 p-4">
-                      <p className="text-xs uppercase tracking-wide text-slate-500">Students</p>
-                      <p className="mt-1 text-2xl font-semibold">{students.length}</p>
+                    <div className="rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-4">
+                      <p className="text-xs uppercase tracking-wider text-emerald-600">Students</p>
+                      <p className="mt-1 text-3xl font-bold text-emerald-700">{students.length}</p>
                     </div>
-                    <div className="rounded-md border border-slate-200 p-4">
-                      <p className="text-xs uppercase tracking-wide text-slate-500">Saved Sheets</p>
-                      <p className="mt-1 text-2xl font-semibold">{marksheets.length}</p>
+                    <div className="rounded-xl border border-teal-200 bg-gradient-to-br from-teal-50 to-white p-4">
+                      <p className="text-xs uppercase tracking-wider text-teal-600">Saved Sheets</p>
+                      <p className="mt-1 text-3xl font-bold text-teal-700">{marksheets.length}</p>
                     </div>
-                    <div className="rounded-md border border-slate-200 p-4">
-                      <p className="text-xs uppercase tracking-wide text-slate-500">Published Cohorts</p>
-                      <p className="mt-1 text-2xl font-semibold">{published.length}</p>
+                    <div className="rounded-xl border border-blue-200 bg-gradient-to-br from-blue-50 to-white p-4">
+                      <p className="text-xs uppercase tracking-wider text-blue-600">Published</p>
+                      <p className="mt-1 text-3xl font-bold text-blue-700">{published.length}</p>
                     </div>
                   </div>
                 </div>
               )}
 
+              {/* Student Entry */}
               {adminTab === "studentEntry" && (
                 <form onSubmit={handleStudentSave} className="space-y-4">
-                  <h3 className="text-xl font-semibold text-slate-900">Student Data Entry</h3>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <select
-                      required
-                      value={studentForm.course}
-                      onChange={(event) =>
-                        setStudentForm((prev) => ({ ...prev, course: event.target.value, year: "" }))
-                      }
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none ring-indigo-200 focus:ring"
-                    >
-                      <option value="">Select Course</option>
-                      {Object.keys(COURSE_DATA).map((course) => (
-                        <option key={course} value={course}>
-                          {course}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      list="sessions"
-                      required
-                      placeholder="Session"
-                      value={studentForm.session}
-                      onChange={(event) => setStudentForm((prev) => ({ ...prev, session: event.target.value }))}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none ring-indigo-200 focus:ring"
-                    />
-                    <select
-                      required
-                      value={studentForm.year}
-                      onChange={(event) => setStudentForm((prev) => ({ ...prev, year: event.target.value }))}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none ring-indigo-200 focus:ring"
-                    >
-                      <option value="">Select Year</option>
-                      {yearsForCourse.map((year) => (
-                        <option key={year} value={year}>
-                          {year}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      required
-                      value={studentForm.name}
-                      onChange={(event) => setStudentForm((prev) => ({ ...prev, name: event.target.value }))}
-                      placeholder="Student Name"
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none ring-indigo-200 focus:ring"
-                    />
-                    <input
-                      required
-                      value={studentForm.fatherName}
-                      onChange={(event) => setStudentForm((prev) => ({ ...prev, fatherName: event.target.value }))}
-                      placeholder="Father Name"
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none ring-indigo-200 focus:ring"
-                    />
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-lg">👨‍🎓</div>
+                    <div><h3 className="text-xl font-bold text-slate-900">Student Data Entry</h3><p className="text-xs text-slate-500">Add new students to the system</p></div>
                   </div>
-                  {studentMessage && <p className="text-sm text-indigo-700">{studentMessage}</p>}
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <select required value={studentForm.course} onChange={e => setStudentForm(p => ({ ...p, course: e.target.value, year: "" }))} className={selectCls}>
+                      <option value="">— Select Course —</option>
+                      {Object.keys(COURSE_DATA).map(c => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                    <select required value={studentForm.session} onChange={e => setStudentForm(p => ({ ...p, session: e.target.value }))} className={selectCls}>
+                      <option value="">— Select Session —</option>
+                      {SESSION_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                    <select required value={studentForm.year} onChange={e => setStudentForm(p => ({ ...p, year: e.target.value }))} className={selectCls}>
+                      <option value="">— Select Year —</option>
+                      {yearsForCourse.map(y => <option key={y} value={y}>{y}</option>)}
+                    </select>
+                    <input required value={studentForm.name} onChange={e => setStudentForm(p => ({ ...p, name: e.target.value }))} placeholder="Student Name" className={inputCls} />
+                    <input required value={studentForm.fatherName} onChange={e => setStudentForm(p => ({ ...p, fatherName: e.target.value }))} placeholder="Father's Name" className={inputCls} />
+                  </div>
+                  {studentMessage && <p className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-sm text-emerald-700">{studentMessage}</p>}
                   <div className="flex gap-3">
-                    <button type="submit" className="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-black">
-                      {editingStudentId ? "Update Student" : "Save Student"}
-                    </button>
-                    {editingStudentId && (
-                      <button
-                        type="button"
-                        onClick={resetStudentForm}
-                        className="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                      >
-                        Cancel Edit
-                      </button>
-                    )}
+                    <button type="submit" className={btnPrimary}>{editingStudentId ? "️ Update Student" : "💾 Save Student"}</button>
+                    {editingStudentId && <button type="button" onClick={resetStudentForm} className={btnSecondary}>Cancel</button>}
                   </div>
                 </form>
               )}
 
+              {/* Saved Students */}
               {adminTab === "savedStudents" && (
                 <div className="space-y-4">
-                  <h3 className="text-xl font-semibold text-slate-900">Saved Student Portal</h3>
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-100 text-lg">📂</div>
+                    <div><h3 className="text-xl font-bold text-slate-900">Saved Student Portal</h3><p className="text-xs text-slate-500">Search, edit, or delete student records</p></div>
+                  </div>
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    <select
-                      value={studentFilters.course}
-                      onChange={(event) => setStudentFilters((prev) => ({ ...prev, course: event.target.value }))}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none ring-indigo-200 focus:ring"
-                    >
-                      <option value="">Course</option>
-                      {Object.keys(COURSE_DATA).map((course) => (
-                        <option key={course} value={course}>
-                          {course}
-                        </option>
-                      ))}
+                    <select value={studentFilters.course} onChange={e => setStudentFilters(p => ({ ...p, course: e.target.value }))} className={selectCls}>
+                      <option value="">All Courses</option>
+                      {Object.keys(COURSE_DATA).map(c => <option key={c} value={c}>{c}</option>)}
                     </select>
-                    <input
-                      list="sessions"
-                      placeholder="Session"
-                      value={studentFilters.session}
-                      onChange={(event) => setStudentFilters((prev) => ({ ...prev, session: event.target.value }))}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none ring-indigo-200 focus:ring"
-                    />
-                    <select
-                      value={studentFilters.year}
-                      onChange={(event) => setStudentFilters((prev) => ({ ...prev, year: event.target.value }))}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none ring-indigo-200 focus:ring"
-                    >
-                      <option value="">Year</option>
-                      {(studentFilters.course ? Object.keys(COURSE_DATA[studentFilters.course]) : []).map((year) => (
-                        <option key={year} value={year}>
-                          {year}
-                        </option>
-                      ))}
+                    <select value={studentFilters.session} onChange={e => setStudentFilters(p => ({ ...p, session: e.target.value }))} className={selectCls}>
+                      <option value="">All Sessions</option>
+                      {SESSION_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
                     </select>
-                    <button
-                      onClick={() => setStudentSearch(studentFilters)}
-                      className="rounded-md bg-slate-900 px-3 py-2 text-sm font-semibold text-white hover:bg-black"
-                    >
-                      Search
-                    </button>
+                    <select value={studentFilters.year} onChange={e => setStudentFilters(p => ({ ...p, year: e.target.value }))} className={selectCls}>
+                      <option value="">All Years</option>
+                      {(studentFilters.course ? (YEAR_OPTIONS[studentFilters.course] ?? []) : []).map(y => <option key={y} value={y}>{y}</option>)}
+                    </select>
+                    <button onClick={() => setStudentSearch(studentFilters)} className={btnPrimary}>🔍 Search</button>
                   </div>
-                  <div className="overflow-x-auto">
-                    <table className="min-w-full text-left text-sm">
-                      <thead>
-                        <tr className="border-b border-slate-200 text-slate-600">
-                          <th className="py-2">Name</th>
-                          <th className="py-2">Father Name</th>
-                          <th className="py-2">Roll</th>
-                          <th className="py-2">Registration</th>
-                          <th className="py-2">Action</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {filteredStudents.map((student) => (
-                          <tr key={student.id} className="border-b border-slate-100">
-                            <td className="py-2">{student.name}</td>
-                            <td className="py-2">{student.fatherName}</td>
-                            <td className="py-2">{student.roll}</td>
-                            <td className="py-2">{student.registration}</td>
-                            <td className="py-2">
-                              <div className="flex gap-2">
-                                <button
-                                  onClick={() => handleStudentEdit(student)}
-                                  className="rounded-md border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50"
-                                >
-                                  Edit
-                                </button>
-                                <button
-                                  onClick={() => handleStudentDelete(student.id)}
-                                  className="rounded-md border border-rose-300 px-2 py-1 text-xs text-rose-600 hover:bg-rose-50"
-                                >
-                                  Delete
-                                </button>
-                              </div>
-                            </td>
+                  {filteredStudents.length > 0 ? (
+                    <div className="overflow-x-auto rounded-xl border border-slate-200">
+                      <table className="min-w-full text-left text-sm">
+                        <thead>
+                          <tr className="bg-slate-50 text-slate-600">
+                            <th className="px-3 py-2.5 font-semibold">Name</th>
+                            <th className="px-3 py-2.5 font-semibold">Father</th>
+                            <th className="px-3 py-2.5 font-semibold">Roll</th>
+                            <th className="px-3 py-2.5 font-semibold">Reg</th>
+                            <th className="px-3 py-2.5 font-semibold text-center">Action</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                        </thead>
+                        <tbody>
+                          {filteredStudents.map((s, i) => (
+                            <tr key={s.id} className={`border-t border-slate-100 ${i % 2 === 0 ? "bg-white" : "bg-slate-50/50"}`}>
+                              <td className="px-3 py-2.5 font-medium">{s.name}</td>
+                              <td className="px-3 py-2.5 text-slate-500">{s.fatherName}</td>
+                              <td className="px-3 py-2.5">{s.roll}</td>
+                              <td className="px-3 py-2.5 text-slate-500">{s.registration}</td>
+                              <td className="px-3 py-2.5 text-center">
+                                <div className="flex justify-center gap-1">
+                                  <button onClick={() => handleStudentEdit(s)} className="rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-700 transition hover:bg-amber-100">✏️ Edit</button>
+                                  <button onClick={() => handleStudentDelete(s.id)} className="rounded-lg border border-rose-300 bg-rose-50 px-2 py-1 text-xs text-rose-700 transition hover:bg-rose-100">️ Delete</button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : <p className="rounded-xl bg-slate-50 border border-slate-200 px-4 py-8 text-center text-sm text-slate-400">No students found. Adjust filters or add new students.</p>}
                 </div>
               )}
 
+              {/* Marks Entry */}
               {adminTab === "marksEntry" && (
                 <form onSubmit={handleSaveMarks} className="space-y-4">
-                  <h3 className="text-xl font-semibold text-slate-900">Marks Entry</h3>
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-lg">📝</div>
+                    <div><h3 className="text-xl font-bold text-slate-900">Marks Entry</h3><p className="text-xs text-slate-500">Enter subject-wise marks for students</p></div>
+                  </div>
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    <select
-                      required
-                      value={marksForm.course}
-                      onChange={(event) =>
-                        setMarksForm({ course: event.target.value, session: marksForm.session, year: "", subject: "" })
-                      }
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none ring-indigo-200 focus:ring"
-                    >
-                      <option value="">Course Name</option>
-                      {Object.keys(COURSE_DATA).map((course) => (
-                        <option key={course} value={course}>
-                          {course}
-                        </option>
-                      ))}
+                    <select required value={marksForm.course} onChange={e => setMarksForm({ course: e.target.value, session: marksForm.session, year: "", subject: "" })} className={selectCls}>
+                      <option value="">— Course —</option>
+                      {Object.keys(COURSE_DATA).map(c => <option key={c} value={c}>{c}</option>)}
                     </select>
-                    <input
-                      list="sessions"
-                      required
-                      placeholder="Session"
-                      value={marksForm.session}
-                      onChange={(event) => setMarksForm((prev) => ({ ...prev, session: event.target.value }))}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none ring-indigo-200 focus:ring"
-                    />
-                    <select
-                      required
-                      value={marksForm.year}
-                      onChange={(event) => setMarksForm((prev) => ({ ...prev, year: event.target.value, subject: "" }))}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none ring-indigo-200 focus:ring"
-                    >
-                      <option value="">Year</option>
-                      {marksYears.map((year) => (
-                        <option key={year} value={year}>
-                          {year}
-                        </option>
-                      ))}
+                    <select required value={marksForm.session} onChange={e => setMarksForm(p => ({ ...p, session: e.target.value }))} className={selectCls}>
+                      <option value="">— Session —</option>
+                      {SESSION_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
                     </select>
-                    <select
-                      required
-                      value={marksForm.subject}
-                      onChange={(event) => setMarksForm((prev) => ({ ...prev, subject: event.target.value }))}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none ring-indigo-200 focus:ring"
-                    >
-                      <option value="">Subject (Auto)</option>
-                      {marksSubjects.map((subject) => (
-                        <option key={subject} value={subject}>
-                          {subject}
-                        </option>
-                      ))}
+                    <select required value={marksForm.year} onChange={e => setMarksForm(p => ({ ...p, year: e.target.value, subject: "" }))} className={selectCls}>
+                      <option value="">— Year —</option>
+                      {marksYears.map(y => <option key={y} value={y}>{y}</option>)}
+                    </select>
+                    <select required value={marksForm.subject} onChange={e => setMarksForm(p => ({ ...p, subject: e.target.value }))} className={selectCls}>
+                      <option value="">— Subject —</option>
+                      {marksSubjects.map(s => <option key={s} value={s}>{s}</option>)}
                     </select>
                   </div>
-
-                  <div className="overflow-x-auto rounded-lg border border-slate-200">
-                    <table className="min-w-full text-left text-sm">
-                      <thead className="bg-slate-100 text-slate-700">
-                        <tr>
-                          <th className="px-3 py-2">Student</th>
-                          <th className="px-3 py-2">Roll</th>
-                          <th className="px-3 py-2">Registration</th>
-                          <th className="px-3 py-2">Marks</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {cohortStudents.map((student) => (
-                          <tr key={student.id} className="border-t border-slate-200">
-                            <td className="px-3 py-2">{student.name}</td>
-                            <td className="px-3 py-2">{student.roll}</td>
-                            <td className="px-3 py-2">{student.registration}</td>
-                            <td className="px-3 py-2">
-                              <input
-                                type="number"
-                                min={0}
-                                max={100}
-                                value={markInputs[student.id] ?? ""}
-                                onChange={(event) =>
-                                  setMarkInputs((prev) => ({ ...prev, [student.id]: event.target.value }))
-                                }
-                                className="w-24 rounded-md border border-slate-300 px-2 py-1"
-                              />
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  {marksMessage && <p className="text-sm text-indigo-700">{marksMessage}</p>}
-                  <button type="submit" className="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-black">
-                    {editingSheetId ? "Update Marks" : "Save Marks"}
-                  </button>
+                  {cohortStudents.length > 0 ? (
+                    <div className="overflow-x-auto rounded-xl border border-slate-200">
+                      <table className="min-w-full text-left text-sm">
+                        <thead><tr className="bg-slate-50 text-slate-600"><th className="px-3 py-2.5">Student</th><th className="px-3 py-2.5">Roll</th><th className="px-3 py-2.5">Reg</th><th className="px-3 py-2.5">Marks</th></tr></thead>
+                        <tbody>
+                          {cohortStudents.map(s => (
+                            <tr key={s.id} className="border-t border-slate-100">
+                              <td className="px-3 py-2 font-medium">{s.name}</td>
+                              <td className="px-3 py-2 text-slate-500">{s.roll}</td>
+                              <td className="px-3 py-2 text-slate-500">{s.registration}</td>
+                              <td className="px-3 py-2">
+                                <input type="number" min={0} max={100} value={markInputs[s.id] ?? ""} onChange={e => setMarkInputs(p => ({ ...p, [s.id]: e.target.value }))} className="w-20 rounded-lg border border-slate-300 px-2 py-1 text-sm outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-200" />
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : cohortStudents.length === 0 && marksForm.subject && <p className="rounded-xl bg-slate-50 border border-slate-200 px-4 py-6 text-center text-sm text-slate-400">No students found for this selection. Add students first.</p>}
+                  {marksMessage && <p className="rounded-lg bg-blue-50 border border-blue-200 px-3 py-2 text-sm text-blue-700">{marksMessage}</p>}
+                  <button type="submit" className={btnPrimary}>{editingSheetId ? "✏️ Update Marks" : "💾 Save Marks"}</button>
                 </form>
               )}
 
+              {/* Saved Results */}
               {adminTab === "savedResults" && (
                 <div className="space-y-4">
-                  <h3 className="text-xl font-semibold text-slate-900">Saved Result Portal</h3>
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                    <select
-                      value={marksSearch.course}
-                      onChange={(event) => setMarksSearch((prev) => ({ ...prev, course: event.target.value }))}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none ring-indigo-200 focus:ring"
-                    >
-                      <option value="">Course</option>
-                      {Object.keys(COURSE_DATA).map((course) => (
-                        <option key={course} value={course}>
-                          {course}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      list="sessions"
-                      placeholder="Session"
-                      value={marksSearch.session}
-                      onChange={(event) => setMarksSearch((prev) => ({ ...prev, session: event.target.value }))}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none ring-indigo-200 focus:ring"
-                    />
-                    <select
-                      value={marksSearch.year}
-                      onChange={(event) => setMarksSearch((prev) => ({ ...prev, year: event.target.value }))}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none ring-indigo-200 focus:ring"
-                    >
-                      <option value="">Year</option>
-                      {(marksSearch.course ? Object.keys(COURSE_DATA[marksSearch.course]) : []).map((year) => (
-                        <option key={year} value={year}>
-                          {year}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      placeholder="Subject (optional)"
-                      value={marksSearch.subject}
-                      onChange={(event) => setMarksSearch((prev) => ({ ...prev, subject: event.target.value }))}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none ring-indigo-200 focus:ring"
-                    />
-                    <div className="rounded-md border border-slate-200 px-3 py-2 text-xs text-slate-500">Results: {filteredSheets.length}</div>
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-100 text-lg">📦</div>
+                    <div><h3 className="text-xl font-bold text-slate-900">Saved Result Portal</h3><p className="text-xs text-slate-500">Manage and publish results online</p></div>
                   </div>
-
-                  <div className="space-y-4">
-                    {filteredSheets.map((sheet) => (
-                      <div key={sheet.id} className="rounded-lg border border-slate-200 p-4">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                          <p className="text-sm font-semibold text-slate-900">
-                            {sheet.course} | {sheet.session} | {sheet.year} | {sheet.subject}
-                          </p>
-                          <div className="flex flex-wrap gap-2">
-                            <button
-                              onClick={() => handleSheetEdit(sheet)}
-                              className="rounded-md border border-slate-300 px-3 py-1 text-xs hover:bg-slate-50"
-                            >
-                              Edit
-                            </button>
-                            <button
-                              onClick={() => handleSheetDelete(sheet.id)}
-                              className="rounded-md border border-rose-300 px-3 py-1 text-xs text-rose-600 hover:bg-rose-50"
-                            >
-                              Delete
-                            </button>
-                            <button
-                              onClick={() => publishCohortResults(sheet.course, sheet.session, sheet.year)}
-                              className="rounded-md bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-500"
-                            >
-                              Publish Result Online
-                            </button>
-                          </div>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                    <select value={marksSearch.course} onChange={e => setMarksSearch(p => ({ ...p, course: e.target.value }))} className={selectCls}>
+                      <option value="">All Courses</option>
+                      {Object.keys(COURSE_DATA).map(c => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                    <select value={marksSearch.session} onChange={e => setMarksSearch(p => ({ ...p, session: e.target.value }))} className={selectCls}>
+                      <option value="">All Sessions</option>
+                      {SESSION_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                    <select value={marksSearch.year} onChange={e => setMarksSearch(p => ({ ...p, year: e.target.value }))} className={selectCls}>
+                      <option value="">All Years</option>
+                      {(marksSearch.course ? (YEAR_OPTIONS[marksSearch.course] ?? []) : []).map(y => <option key={y} value={y}>{y}</option>)}
+                    </select>
+                    <input placeholder="Subject (optional)" value={marksSearch.subject} onChange={e => setMarksSearch(p => ({ ...p, subject: e.target.value }))} className={inputCls} />
+                    <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-center text-xs text-slate-500">{filteredSheets.length} sheets</div>
+                  </div>
+                  {filteredSheets.length > 0 ? filteredSheets.map(sh => (
+                    <div key={sh.id} className="rounded-xl border border-slate-200 p-4 transition-all hover:border-slate-300">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <p className="text-sm font-bold text-slate-900">{sh.course}</p>
+                          <p className="text-xs text-slate-500">{sh.session} | {sh.year} | {sh.subject}</p>
                         </div>
-                        <div className="mt-3 overflow-x-auto">
-                          <table className="min-w-full text-left text-xs">
-                            <thead>
-                              <tr className="border-b border-slate-200 text-slate-500">
-                                <th className="py-1">Student</th>
-                                <th className="py-1">Roll</th>
-                                <th className="py-1">Marks</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {sheet.entries.map((entry) => {
-                                const student = students.find((item) => item.id === entry.studentId);
-                                return (
-                                  <tr key={entry.studentId} className="border-b border-slate-100">
-                                    <td className="py-1">{student?.name ?? "Unknown"}</td>
-                                    <td className="py-1">{student?.roll ?? "-"}</td>
-                                    <td className="py-1">{entry.marks}</td>
-                                  </tr>
-                                );
-                              })}
-                            </tbody>
-                          </table>
+                        <div className="flex flex-wrap gap-2">
+                          <button onClick={() => handleSheetEdit(sh)} className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs text-amber-700 transition hover:bg-amber-100">✏️ Edit</button>
+                          <button onClick={() => handleSheetDelete(sh.id)} className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs text-rose-700 transition hover:bg-rose-100">🗑️ Delete</button>
+                          <button onClick={() => publishCohortResults(sh.course, sh.session, sh.year)} className="rounded-lg bg-gradient-to-r from-emerald-500 to-teal-500 px-3 py-1.5 text-xs font-bold text-white shadow transition hover:shadow-lg active:scale-[0.98]">🚀 Publish Online</button>
                         </div>
                       </div>
-                    ))}
-                  </div>
+                      <div className="mt-3 overflow-x-auto">
+                        <table className="min-w-full text-left text-xs">
+                          <thead><tr className="border-b border-slate-200 text-slate-500"><th className="py-1">Student</th><th className="py-1">Roll</th><th className="py-1">Marks</th></tr></thead>
+                          <tbody>
+                            {sh.entries.map(e => { const st = students.find(s => s.id === e.studentId); return <tr key={e.studentId} className="border-b border-slate-100"><td className="py-1 font-medium">{st?.name ?? "Unknown"}</td><td className="py-1">{st?.roll ?? "-"}</td><td className="py-1">{e.marks}</td></tr>; })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )) : <p className="rounded-xl bg-slate-50 border border-slate-200 px-4 py-8 text-center text-sm text-slate-400">No marks sheets found. Enter marks first.</p>}
                 </div>
               )}
-            </section>
+            </div>
           </div>
         </>
       )}
